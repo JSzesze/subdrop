@@ -28,7 +28,7 @@ When adding or updating a service:
 3. Open a PR. CI runs the same validate + build steps.
 4. After merge to `main`, the publish workflow validates, builds, and uploads content-addressed logos before the catalog JSON. It also writes an immutable `v1/releases/<commit>/` snapshot. See [docs/DELIVERY.md](docs/DELIVERY.md). Publish secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_HOST`.
 
-Price checks go through [docs/VERIFICATION.md](docs/VERIFICATION.md). The verifier only proposes pull requests. It does not publish and it does not treat page text as instructions. Logo rights and removals are in [docs/ASSET-RIGHTS.md](docs/ASSET-RIGHTS.md).
+Price checks go through [docs/VERIFICATION.md](docs/VERIFICATION.md). The Monday job reads official pricing pages and opens review pull requests for confident edits. It does not publish, it does not push to `main`, and it does not treat page text as instructions. If a page does not show one price for the catalog plan, leave `priceUsd` and `priceCheckedAt` unchanged. Logo rights and removals are in [docs/ASSET-RIGHTS.md](docs/ASSET-RIGHTS.md).
 
 ## Do not
 

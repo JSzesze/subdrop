@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Propose reviewed price updates from structured observations.
 
-The script does not fetch pricing pages, does not invent prices, and does not
-publish. External page text is untrusted: only an allowlist of structured
-fields can change a proposal, and unknown keys are ignored. Failed checks are
-written as attempt records and do not change priceCheckedAt.
+The script does not invent prices and does not publish. Page fetches live in
+scripts/fetch_prices.py. External page text is untrusted: only an allowlist of
+structured fields can change a proposal, and unknown keys are ignored. Failed
+checks are written as attempt records and do not change priceCheckedAt.
 """
 
 from __future__ import annotations
@@ -44,9 +44,10 @@ OBSERVATION_KEYS = {
     "evidence",
     "promotionalOnly",
     "candidateCount",
+    "billingUnit",
 }
 REQUEST_KEYS = {"id", "reason", "reportedAt", "note"}
-PAGE_KINDS = {"pricing", "homepage", "login", "promo", "error", "ambiguous"}
+PAGE_KINDS = {"pricing", "homepage", "login", "promo", "error", "ambiguous", "needs_review"}
 BILLING = {"month", "year", "week"}
 REQUEST_REASONS = {"manual", "discrepancy"}
 FAILURE_OUTCOMES = {
@@ -56,6 +57,7 @@ FAILURE_OUTCOMES = {
     "login_required",
     "not_proof",
     "invalid",
+    "needs_review",
 }
 DELETE = object()
 
@@ -118,7 +120,12 @@ def load_yaml_file(path: Path) -> Any:
 
 
 def load_observation_file(path: Path) -> list[dict[str, Any]]:
-    data = load_yaml_file(path)
+    text = path.read_text()
+    if not text.strip():
+        return []
+    data = load(text)
+    if data in ({}, None):
+        return []
     if isinstance(data, dict) and "id" in data:
         data = [data]
     if not isinstance(data, list):
@@ -254,6 +261,8 @@ def classify(service: dict[str, Any], raw: dict[str, Any] | None, as_of: str) ->
     result["httpStatus"] = observation.get("httpStatus") if isinstance(observation.get("httpStatus"), int) else None
     result["pageKind"] = observation.get("pageKind") if isinstance(observation.get("pageKind"), str) else None
     result["conditions"] = safe_excerpt(observation.get("conditions", ""))
+    if isinstance(observation.get("billingUnit"), str):
+        result["billingUnit"] = safe_excerpt(observation.get("billingUnit"))
 
     sid = observation.get("id")
     if sid != service.get("id"):
@@ -262,6 +271,12 @@ def classify(service: dict[str, Any], raw: dict[str, Any] | None, as_of: str) ->
     status = observation.get("httpStatus")
     if status is not None and not isinstance(status, int):
         return _failure(result, "invalid", "httpStatus must be an integer when it is present.")
+    if observation.get("pageKind") == "needs_review":
+        return _failure(
+            result,
+            "needs_review",
+            "The official page did not identify one advertised plan and price confidently. The stored price and date were kept.",
+        )
     if status in (401, 403) or observation.get("pageKind") == "login":
         return _failure(result, "login_required", "The page requires a login. The last verified price was kept.")
     if status == 0 or (isinstance(status, int) and status >= 400) or observation.get("pageKind") == "error":
@@ -278,7 +293,11 @@ def classify(service: dict[str, Any], raw: dict[str, Any] | None, as_of: str) ->
     ):
         return _failure(result, "ambiguous", "The page did not identify one advertised price. Nothing was changed.")
     if observation.get("pageKind") not in PAGE_KINDS:
-        return _failure(result, "invalid", "pageKind must be pricing, homepage, login, promo, error, or ambiguous.")
+        return _failure(
+            result,
+            "invalid",
+            "pageKind must be pricing, homepage, login, promo, error, ambiguous, or needs_review.",
+        )
     if observation.get("priceVisible") is not True:
         return _failure(
             result,
@@ -550,6 +569,8 @@ def _markdown_result(result: dict[str, Any]) -> str:
         lines.append(f"- sourceUrl: {result.get('sourceUrl')}")
     if result.get("pageKind"):
         lines.append(f"- pageKind: {result.get('pageKind')}")
+    if result.get("billingUnit"):
+        lines.append(f"- billingUnit: {result.get('billingUnit')}")
     if result.get("httpStatus") is not None:
         lines.append(f"- httpStatus: {result.get('httpStatus')}")
     if result.get("evidence"):
