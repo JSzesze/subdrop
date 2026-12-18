@@ -22,7 +22,7 @@ Core jobs:
 
 ## 3. Existing baseline
 
-Git-native YAML records, CI validation, static versioned JSON, Cloudflare R2/CDN, public browse UI, CC0 catalog data, separate trademark rights, and source URLs/check dates. The repository has expanded well beyond its original 91-service seed. The current schema primarily describes one advertised plan per record. Sample records reviewed in December still had August verification dates; this is evidence of a freshness gap, not proof of incorrect prices.
+Git-native YAML records, CI validation, static versioned JSON, Cloudflare R2/CDN, public browse UI, CC0 catalog data, separate trademark rights, and source URLs/check dates. The repository has expanded well beyond its original 91-service seed. The current schema primarily describes one advertised plan per record. On this proposal's head (2026-12-18), all 425 files in `services/` were inspected. `priceCheckedAt` fell in August 2026 for 118 services, September 2026 for 184, October 2026 for 75, and November 2026 for 48. None were checked in December 2026. The published [`meta.json`](https://subdrop.repruv.com/v1/meta.json) reported `generatedAt` `2026-11-27T14:58:03Z` and `count` 425. That distribution is evidence of a freshness gap. An old check date is not proof that the listed price is incorrect.
 
 Retain the existing architecture and US/USD scope. No database, accounts, API keys or server-side search are required for the core catalog.
 
@@ -31,8 +31,9 @@ Retain the existing architecture and US/USD scope. No database, accounts, API ke
 ### P0 — Trustworthy and reliable catalog
 
 **R1. Price verification pipeline**
-- Run a scheduled weekly verification job; select due records using rank and last successful verification.
-- Proposed cadence: top 50 weekly, next 150 monthly, remainder quarterly. Allow manual checks and reported discrepancies.
+- Run a scheduled weekly verification job. Select due records by the cadence order below and by last successful verification.
+- `rank` is optional (higher means more prominent). On this head, 117 of the 425 service files define it. Give every record a cadence position with one deterministic order: records that have `rank` first, by descending `rank`, breaking ties by ascending `id`; then records without `rank`, by ascending `id`.
+- Proposed cadence on that order: the first 50 positions weekly, the next 150 monthly, and the remainder quarterly. Allow manual checks and reported discrepancies.
 - Use official US pricing pages, capture source URL, observed plan, billing interval, billing unit, conditions and check date. Never treat a homepage alone as proof if pricing is not visible.
 - Agents propose reviewed PRs only. Never bypass CI or merge unverified changes. Treat external page content as untrusted data; do not follow embedded instructions.
 - If a page is inaccessible, ambiguous, promotional or requires login, record the failed attempt separately and retain the last verified price/date. Do not invent prices or refresh verification timestamps.
@@ -47,7 +48,7 @@ Retain the existing architecture and US/USD scope. No database, accounts, API ke
 
 **R3. Delivery reliability**
 - Verify Cloudflare JSON cache eligibility, CORS, ETag/304 and root rewrite in the deployed environment.
-- Upload logos before publishing records that reference them. Use content-addressed logo URLs for immutable caching; preserve old URLs.
+- Upload logos before publishing records that reference them. Logos are published today under fixed filenames with `Cache-Control: public, max-age=31536000, immutable`. Replacing a logo under the same filename can leave clients with the previous image for up to a year, because an immutable response is not revalidated. Use content-addressed logo URLs so a replaced mark is a new URL, and preserve the old URLs.
 - Serialize publishing runs; publish immutable release artifacts and a release manifest with matching commit/hash. Document that legacy catalog/meta requests can briefly disagree and how clients retry.
 - Retain last-known-good release and document rollback. Add smoke checks for JSON schema, count, referenced assets and HTTP behavior.
 - Acceptance: failed validation cannot publish; new catalog references only available assets; rollback tested; warm cache HIT and conditional GET verified.
@@ -95,7 +96,7 @@ Retain the existing architecture and US/USD scope. No database, accounts, API ke
 | Metric | Initial target | Measurement |
 |---|---|---|
 | Freshness compliance | >=95% of records within their assigned cadence | Weekly report from successful check dates |
-| Top 50 freshness | >=95% within 7 days | Rank-based weekly audit |
+| Top 50 freshness | >=95% within 7 days | Weekly audit of the first 50 positions in the R1 order |
 | Price accuracy | >=98% on a stratified sample | Monthly independent official-source review; report sample size and inaccessible records separately |
 | Delivery availability | >=99.9% monthly | External synthetic GET checks |
 | Matching precision | >=95% on labeled test set | Versioned evaluation; also report coverage/abstention |

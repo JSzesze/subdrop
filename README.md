@@ -3,6 +3,7 @@
 Public subscription catalog for US consumer services. **Git is the CMS** — one YAML file per service, validated in CI, published as static JSON.
 
 - [Product requirements](docs/PRD.md)
+- [Product roadmap (proposed)](docs/PRODUCT-ROADMAP-PRD.md)
 - [Agent / contributor guide](AGENTS.md)
 
 ## Browse
