@@ -19,7 +19,7 @@ Subdrop separates **durable source data in git** from **published static assets 
 1. **Git as CMS** — one YAML file per service; changes land via reviewed PRs.
 2. **Agent-friendly** — clear schema, validation scripts, and `AGENTS.md` so coding agents can open PRs safely.
 3. **Static public API** — `/v1/catalog.json` served from object storage, no database on read path.
-4. **Relative logos in source** — `logos/netflix.svg` in YAML; absolute `logoUrl` only in published JSON.
+4. **Relative logos in source** — `logos/netflix.png` in YAML; absolute content-addressed `logoUrl` only in published JSON.
 5. **Provenance fields** — `sourceUrl` and `priceCheckedAt` on every service row.
 6. **CC0 catalog data** — prices and metadata are public domain; trademarks stay with owners.
 
@@ -96,7 +96,7 @@ All service files are **flat YAML** (no nesting). `additionalProperties: false` 
 | `sourceUrl` | yes | string | Page used to verify price (often same as `url` in seed) |
 | `priceCheckedAt` | yes | string | `YYYY-MM-DD` verification date |
 | `domain` | yes | string | Primary domain |
-| `logo` | yes | string | Relative path: `logos/<file>.(svg\|png\|webp)` |
+| `logo` | yes | string | Relative raster path: `logos/<file>.png` or `.webp`. Publish hashes the bytes into `logoUrl`. |
 | `blurb` | no | string | Short description |
 | `rank` | no | integer | Sort weight (higher = more prominent) |
 | `color` | no | string | Brand hex |
@@ -133,7 +133,9 @@ Live contract (also in [README](../README.md)):
 |-----|---------|
 | `https://subdrop.repruv.com/v1/catalog.json` | Full dump |
 | `https://subdrop.repruv.com/v1/schema.json` | JSON Schema for the published wrapper + service object |
-| `https://subdrop.repruv.com/v1/meta.json` | `generatedAt`, `count`, `schemaVersion`, git `commit` |
+| `https://subdrop.repruv.com/v1/meta.json` | Build time `generatedAt`, `count`, `schemaVersion`, git `commit` |
+| `https://subdrop.repruv.com/v1/freshness.json` | Cadence summary and stale ids. Not a per-price verification time |
+| `https://subdrop.repruv.com/v1/manifest.json` | Immutable release pointer, commit, and file hashes |
 
 CORS: `GET`/`HEAD`, `Access-Control-Allow-Origin: *`. Clients should send `If-None-Match` (R2 `ETag` already returns 304).
 
@@ -179,9 +181,10 @@ Source repos never store `logoUrl`.
 `.github/workflows/publish.yml` runs on push to `main`:
 
 - Secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_HOST`
-- Steps: validate → build with `--host` → upload `v1/catalog.json`, `v1/schema.json`, `v1/meta.json` + sync `logos/` + upload `site/` to the bucket root (`index.html`, `browse.css`, `browse.js`)
-- Object `Cache-Control`: ~5 minutes on catalog/meta, 1 day on schema, 1 year immutable on logos
-- Edge HIT for JSON still requires the Cache Rule documented in the README
+- Steps: validate → build with `--host` → stage a release → smoke-check it → snapshot the live pointers → upload content-addressed logos → upload `v1/releases/<commit>/` → then update mutable `v1/catalog.json`, `v1/schema.json`, `v1/meta.json`, `v1/freshness.json`, and `v1/manifest.json`
+- Object `Cache-Control`: ~5 minutes on mutable catalog/meta/freshness, 1 day on mutable schema, 1 year immutable on hashed logos and on `v1/releases/<commit>/`
+- Failed validation does not upload. Rollback republishes a retained release and does not delete others. See [DELIVERY.md](DELIVERY.md)
+- Edge HIT for JSON still depends on the Cloudflare Cache Rule. `GET /` still needs the URL rewrite. Both are dashboard settings; see [DELIVERY.md](DELIVERY.md) for what was observed
 
 ---
 
@@ -215,7 +218,7 @@ Source repos never store `logoUrl`.
 | Item | Notes |
 |------|-------|
 | **Aliases** | `disney-plus` ↔ `disney+` search keys without duplicating rows |
-| **Hashed logos** | Content-addressed filenames for cache busting |
+| **Hashed logos** | Done at publish time. Source `logo:` stays a relative raster path; `logoUrl` is content-addressed |
 | **Bundles** | “Disney bundle” pseudo-rows linking member services |
 | **Multi-region** | EU/G UK currency rows with separate region field |
 | **Price history** | Optional git log or sidecar `history/` — not v1 |
