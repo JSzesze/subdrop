@@ -58,7 +58,30 @@ Any other key is ignored. `billingUnit` records `USD/month`, `USD/year`, or `USD
 
 If the page is inaccessible, behind a login, only promotional, a homepage without that price, or not confident (several prices, a missing plan, per-seat or tax wording), the run records an attempt and does not change `priceUsd` or `priceCheckedAt`. It does not guess. `robots.txt` disallow rules are honored by not fetching that URL.
 
-Confident results are grouped by category and opened as review pull requests. The workflow does not push to `main` and does not publish the catalog. Failed attempts stay in the Actions artifact (`price-verification`, kept 30 days) and in the proposal's `attempts/` files; a category with no confident edit does not get a pull request. A manual run can still pass an observations file, and it opens pull requests only when `open_pr` is set. The Monday run opens them for confident edits.
+One verification run opens one review pull request, on branch `verify/prices-<date>`. Confident edits for every category are the `services/` files in that pull request. The workflow does not push to `main` and does not publish or merge. A manual run can still pass an observations file, and it opens the pull request only when `open_pr` is set. The Monday run opens it whenever there is a confident edit or an unsettled page.
+
+## Subdrop bot handoff
+
+Pages the Monday job cannot settle are committed on that same pull request as `verification/handoff/<date>.json`. The Actions artifact is only a 30-day copy. The bot reads the JSON file through GitHub.
+
+Each record has `id`, `priceUsd` (the stored price), `plan`, `billing`, `sourceUrl`, `priceCheckedAt`, and `reason`. The stored price and `priceCheckedAt` are unchanged. `reason` is one of:
+
+| Reason | What the Monday job saw |
+|--------|-------------------------|
+| `homepage` | `sourceUrl` is the site root and the price is not visible there |
+| `javascript` | The downloaded text has no price and the page markup is scripted |
+| `inaccessible` | The page, or `robots.txt`, could not be read |
+| `login` | The page requires a login |
+| `promotional` | Only a promotional price was visible |
+| `ambiguous` | More than one price matched the catalog plan |
+| `needs_review` | The page was readable but the plan price was not clear, including per-seat or tax wording |
+| `not_checked` | The record was due and no page observation was supplied |
+
+The Subdrop bot maintains this repository from outside these workflows. Its own schedule is not configured here. To pick up a run it:
+
+1. Finds the open pull request whose head branch is `verify/prices-<date>` (title `Verify prices <date>`).
+2. Reads `verification/handoff/<date>.json` from that head. For `homepage`, it looks for an official pricing page instead of treating the site root as proof. For `javascript`, it reads the rendered page. For the other reasons, it checks an official US pricing page and still does not guess.
+3. Proposes a new price or a new `priceCheckedAt` only by updating a review pull request. It does not push to `main`, does not merge, and does not invent a price. If it still cannot verify a service, it leaves that service's `priceUsd` and `priceCheckedAt` as they are.
 
 GitHub does not start the Validate workflow for a pull request opened by the default `GITHUB_TOKEN`. The proposal files are checked by `verify_prices.py` before the pull request is opened. Merging still has to wait for the repository's required checks; do not merge a proposal that has not passed them.
 
@@ -77,6 +100,6 @@ python3 scripts/verify_prices.py propose --as-of 2026-12-18 \
   --out dist/verification/proposal
 ```
 
-`select`, `fetch --dry-run`, and `dry-run` do not edit `services/` or publish. `fetch` without `--dry-run` writes observations only. `propose` writes review files under `--out`. Accepted rows are full service files grouped by category (or by `--batch-by priority`). Failed rows are attempt files and keep the previous price and date. Every accepted file still has to pass `scripts/validate.py` in CI.
+`select`, `fetch --dry-run`, and `dry-run` do not edit `services/` or publish. `fetch` without `--dry-run` writes observations only. `propose` writes review files under `--out`, including `handoff.json`. Accepted service files are still grouped by category in that directory so the diff can be read by category. The Monday job commits all of those edits, plus `verification/handoff/<date>.json`, in one pull request. Failed rows keep the previous price and date. Every accepted file still has to pass `scripts/validate.py` in CI.
 
 Do not refresh `priceCheckedAt` for a batch of services that were not each checked. Do not merge a proposal that failed validation.

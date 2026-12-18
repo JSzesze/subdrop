@@ -45,6 +45,7 @@ OBSERVATION_KEYS = {
     "promotionalOnly",
     "candidateCount",
     "billingUnit",
+    "unsettledReason",
 }
 REQUEST_KEYS = {"id", "reason", "reportedAt", "note"}
 PAGE_KINDS = {"pricing", "homepage", "login", "promo", "error", "ambiguous", "needs_review"}
@@ -263,6 +264,8 @@ def classify(service: dict[str, Any], raw: dict[str, Any] | None, as_of: str) ->
     result["conditions"] = safe_excerpt(observation.get("conditions", ""))
     if isinstance(observation.get("billingUnit"), str):
         result["billingUnit"] = safe_excerpt(observation.get("billingUnit"))
+    if isinstance(observation.get("unsettledReason"), str):
+        result["unsettledReason"] = safe_excerpt(observation.get("unsettledReason"))
 
     sid = observation.get("id")
     if sid != service.get("id"):
@@ -615,11 +618,99 @@ def render_markdown(report: dict[str, Any], results: list[dict[str, Any]] | None
     return "\n".join(lines).rstrip() + "\n"
 
 
+HANDOFF_REASONS = {
+    "homepage",
+    "javascript",
+    "inaccessible",
+    "login",
+    "promotional",
+    "ambiguous",
+    "needs_review",
+    "not_checked",
+}
+
+
+def unsettled_reason(result: dict[str, Any]) -> str:
+    explicit = result.get("unsettledReason")
+    if explicit in HANDOFF_REASONS:
+        return str(explicit)
+    outcome = result.get("outcome")
+    if outcome == "inaccessible":
+        return "inaccessible"
+    if outcome == "login_required":
+        return "login"
+    if outcome == "promotional":
+        return "promotional"
+    if outcome == "ambiguous":
+        return "ambiguous"
+    if outcome == "awaiting_evidence":
+        return "not_checked"
+    if outcome == "not_proof" and result.get("pageKind") == "homepage":
+        return "homepage"
+    return "needs_review"
+
+
+def handoff_document(report: dict[str, Any]) -> dict[str, Any]:
+    """Unsettled checks only. Confident edits are not listed and prices are not invented."""
+    records: list[dict[str, Any]] = []
+    for result in report.get("results", []):
+        if result.get("updatesCatalog") or result.get("outcome") in {"unchanged", "changed"}:
+            continue
+        if not isinstance(result.get("id"), str):
+            continue
+        retained = result.get("retained") or {}
+        source = retained.get("sourceUrl") or result.get("sourceUrl")
+        records.append(
+            {
+                "id": result["id"],
+                "priceUsd": retained.get("priceUsd"),
+                "plan": retained.get("plan"),
+                "billing": retained.get("billing"),
+                "sourceUrl": source,
+                "priceCheckedAt": retained.get("priceCheckedAt"),
+                "reason": unsettled_reason(result),
+            }
+        )
+    records.sort(key=lambda row: row["id"])
+    as_of = report.get("asOf")
+    return {
+        "schemaVersion": 1,
+        "asOf": as_of,
+        "path": f"verification/handoff/{as_of}.json",
+        "note": (
+            "Pages the Monday job could not settle. Stored priceUsd and priceCheckedAt "
+            "were not changed. The Subdrop bot reads this file from the open review pull "
+            "request and proposes any later change only in a review pull request. "
+            "See docs/VERIFICATION.md."
+        ),
+        "records": records,
+    }
+
+
 def write_report(report: dict[str, Any], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     public = {key: value for key, value in report.items() if key != "proposals"}
     (out_dir / "report.json").write_text(json.dumps(public, indent=2, ensure_ascii=False) + "\n")
     (out_dir / "report.md").write_text(render_markdown(report))
+    handoff = handoff_document(report)
+    (out_dir / "handoff.json").write_text(json.dumps(handoff, indent=2, ensure_ascii=False) + "\n")
+    counts = report.get("counts") or {}
+    summary = [
+        f"# Verify prices {report.get('asOf')}",
+        "",
+        "One review pull request for this run. It does not publish and it does not merge itself.",
+        "",
+        "- Confident catalog edits are the `services/` files in this pull request.",
+        f"- Unsettled checks are in `verification/handoff/{report.get('asOf')}.json`. Their stored price and priceCheckedAt were not changed.",
+        "- The Subdrop bot reads that file from this pull request. See docs/VERIFICATION.md.",
+        "",
+        "## Counts",
+        "",
+    ]
+    for key in sorted(counts):
+        summary.append(f"- {key}: {counts[key]}")
+    summary.append("")
+    (out_dir / "pr-body.md").write_text("\n".join(summary))
     for batch, results in sorted(report["batches"].items()):
         batch_dir = out_dir / "batches" / batch
         service_dir = batch_dir / "services"

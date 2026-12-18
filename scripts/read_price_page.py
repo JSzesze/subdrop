@@ -139,12 +139,37 @@ def _base(service: dict[str, Any], checked_at: str, final_url: str, status: int)
     }
 
 
-def _review(observation: dict[str, Any], evidence: str) -> dict[str, Any]:
-    observation["pageKind"] = "needs_review"
-    observation["priceVisible"] = False
-    observation["candidateCount"] = 0
+def _javascript_shell(body: str, blocks: list[str]) -> bool:
+    """A downloaded page whose visible text has no price and whose markup is scripted."""
+    if "<script" not in body.lower():
+        return False
+    return PRICE_RE.search(" ".join(blocks)) is None
+
+
+def _homepage_source(service: dict[str, Any], final_url: str) -> bool:
+    stored = str(service.get("sourceUrl") or "")
+    return _homepage(stored) or _homepage(final_url)
+
+
+def _stop(
+    observation: dict[str, Any],
+    *,
+    page_kind: str,
+    reason: str,
+    evidence: str,
+    price_visible: bool = False,
+) -> dict[str, Any]:
+    observation["pageKind"] = page_kind
+    observation["priceVisible"] = price_visible
+    observation["unsettledReason"] = reason
     observation["evidence"] = evidence[:400]
+    observation.pop("priceUsd", None)
     return observation
+
+
+def _review(observation: dict[str, Any], evidence: str, reason: str = "needs_review") -> dict[str, Any]:
+    observation["candidateCount"] = 0
+    return _stop(observation, page_kind="needs_review", reason=reason, evidence=evidence)
 
 
 def read_page(
@@ -158,15 +183,19 @@ def read_page(
     """Return one observation. Price fields are set only for a single clear match."""
     observation = _base(service, checked_at, final_url, status)
     if status in (401, 403):
-        observation["pageKind"] = "login"
-        observation["priceVisible"] = False
-        observation["evidence"] = "HTTP login wall. No price was read."
-        return observation
+        return _stop(
+            observation,
+            page_kind="login",
+            reason="login",
+            evidence="HTTP login wall. No price was read.",
+        )
     if status == 0 or status >= 400:
-        observation["pageKind"] = "error"
-        observation["priceVisible"] = False
-        observation["evidence"] = "The official page was not readable. No price was read."
-        return observation
+        return _stop(
+            observation,
+            page_kind="error",
+            reason="inaccessible",
+            evidence="The official page was not readable. No price was read.",
+        )
     if not isinstance(final_url, str) or not final_url.startswith("https://") or not _host_matches(final_url, str(service.get("domain", ""))):
         return _review(observation, "The final page was not an https URL on the service domain. No price was read.")
 
@@ -180,15 +209,25 @@ def read_page(
         return _review(observation, "The catalog plan or billing interval is missing. No price was read.")
     if plan_re.search(text) is None:
         if has_password:
-            observation["pageKind"] = "login"
-            observation["priceVisible"] = False
-            observation["evidence"] = "The page asks for a password and does not show the catalog plan. No price was read."
-            return observation
-        if _homepage(final_url):
-            observation["pageKind"] = "homepage"
-            observation["priceVisible"] = False
-            observation["evidence"] = "Homepage without the catalog plan and a visible price. Not used as proof."
-            return observation
+            return _stop(
+                observation,
+                page_kind="login",
+                reason="login",
+                evidence="The page asks for a password and does not show the catalog plan. No price was read.",
+            )
+        if _homepage_source(service, final_url):
+            return _stop(
+                observation,
+                page_kind="homepage",
+                reason="homepage",
+                evidence="Homepage without the catalog plan and a visible price. Not used as proof.",
+            )
+        if _javascript_shell(body, blocks):
+            return _review(
+                observation,
+                "The downloaded text has no price. The markup is scripted, so the rendered page still needs review.",
+                "javascript",
+            )
         return _review(observation, "The catalog plan was not visible on the page. No price was guessed.")
 
     matches: list[tuple[float, str, str]] = []
@@ -221,11 +260,14 @@ def read_page(
             if len(distinct) == 1:
                 matches.append((amounts[0][0], amounts[0][1], piece))
             elif len(distinct) > 1:
-                observation["pageKind"] = "ambiguous"
-                observation["priceVisible"] = True
                 observation["candidateCount"] = len(distinct)
-                observation["evidence"] = "More than one price was tied to the catalog plan. None was chosen."
-                return observation
+                return _stop(
+                    observation,
+                    page_kind="ambiguous",
+                    reason="ambiguous",
+                    evidence="More than one price was tied to the catalog plan. None was chosen.",
+                    price_visible=True,
+                )
 
     if uncertain:
         return _review(
@@ -234,28 +276,44 @@ def read_page(
         )
     unique_amounts = {round(amount * 100) for amount, _billing, _window in matches}
     if len(unique_amounts) > 1:
-        observation["pageKind"] = "ambiguous"
-        observation["priceVisible"] = True
         observation["candidateCount"] = len(unique_amounts)
-        observation["evidence"] = "More than one price was tied to the catalog plan. None was chosen."
-        return observation
+        return _stop(
+            observation,
+            page_kind="ambiguous",
+            reason="ambiguous",
+            evidence="More than one price was tied to the catalog plan. None was chosen.",
+            price_visible=True,
+        )
     if len(unique_amounts) == 0:
         if promo_only:
-            observation["pageKind"] = "promo"
-            observation["priceVisible"] = True
             observation["promotionalOnly"] = True
-            observation["evidence"] = "Only a promotional price was next to the catalog plan. The regular price was kept."
-            return observation
+            return _stop(
+                observation,
+                page_kind="promo",
+                reason="promotional",
+                evidence="Only a promotional price was next to the catalog plan. The regular price was kept.",
+                price_visible=True,
+            )
         if has_password:
-            observation["pageKind"] = "login"
-            observation["priceVisible"] = False
-            observation["evidence"] = "The page asks for a password and does not show one plan price. No price was read."
-            return observation
-        if _homepage(final_url):
-            observation["pageKind"] = "homepage"
-            observation["priceVisible"] = False
-            observation["evidence"] = "Homepage without one visible price for the catalog plan. Not used as proof."
-            return observation
+            return _stop(
+                observation,
+                page_kind="login",
+                reason="login",
+                evidence="The page asks for a password and does not show one plan price. No price was read.",
+            )
+        if _homepage_source(service, final_url):
+            return _stop(
+                observation,
+                page_kind="homepage",
+                reason="homepage",
+                evidence="Homepage without one visible price for the catalog plan. Not used as proof.",
+            )
+        if _javascript_shell(body, blocks):
+            return _review(
+                observation,
+                "The downloaded text has no price for the catalog plan. The markup is scripted, so the rendered page still needs review.",
+                "javascript",
+            )
         return _review(observation, "The catalog plan was visible, but not with one billed price. No price was guessed.")
 
     amount, billing, window = matches[0]

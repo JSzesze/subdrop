@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -13,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from fetch_prices import dump_observations, robots_disallows  # noqa: E402
 from read_price_page import read_page  # noqa: E402
-from verify_prices import build_report, load_observation_file  # noqa: E402
+from verify_prices import build_report, handoff_document, load_observation_file  # noqa: E402
 from yaml_lite import dump  # noqa: E402
 
 AS_OF = "2026-12-18"
@@ -170,6 +172,95 @@ class ReadPageTests(unittest.TestCase):
         self.assertFalse(payload["published"])
         self.assertEqual(payload["targets"][0]["id"], "netflix")
         self.assertTrue(payload["targets"][0]["sourceUrl"].startswith("https://"))
+
+    def test_handoff_lists_only_unsettled_records(self):
+        priced = service(id="priced")
+        home = service(id="home", sourceUrl="https://example.com")
+        scripted = service(id="scripted", sourceUrl="https://example.com/account")
+        texts = {row["id"]: dump(row) for row in (priced, home, scripted)}
+        observations = [
+            read("<p>Standard is $12.99/month.</p>", service={"id": "priced"}),
+            read("<p>Welcome</p>", service={"id": "home", "sourceUrl": "https://example.com"}, final_url="https://example.com/"),
+            read(
+                "<html><body><script>loadPrice()</script><div id='root'></div></body></html>",
+                service={"id": "scripted", "sourceUrl": "https://example.com/account"},
+                final_url="https://example.com/account",
+            ),
+        ]
+        report = build_report([priced, home, scripted], texts, observations, [], AS_OF)
+        self.assertIn("priced", report["proposals"])
+        self.assertNotIn("home", report["proposals"])
+        self.assertNotIn("scripted", report["proposals"])
+        document = handoff_document(report)
+        by_id = {row["id"]: row for row in document["records"]}
+        self.assertEqual(list(by_id), ["home", "scripted"])
+        self.assertEqual(by_id["home"]["reason"], "homepage")
+        self.assertEqual(by_id["scripted"]["reason"], "javascript")
+        for row in document["records"]:
+            self.assertEqual(row["priceUsd"], 10)
+            self.assertEqual(row["plan"], "Standard")
+            self.assertEqual(row["billing"], "month")
+            self.assertEqual(row["priceCheckedAt"], "2026-08-01")
+            self.assertTrue(row["sourceUrl"].startswith("https://example.com"))
+        self.assertEqual(document["path"], f"verification/handoff/{AS_OF}.json")
+
+    def test_one_review_pull_request_per_run(self):
+        proposal = ROOT / "dist" / "one-pr"
+        if proposal.exists():
+            shutil.rmtree(proposal)
+        for category, sid in (("streaming", "alpha"), ("music", "beta")):
+            folder = proposal / "batches" / category / "services"
+            folder.mkdir(parents=True)
+            (folder / f"{sid}.yaml").write_text(f"id: {sid}\n")
+        (proposal / "handoff.json").write_text(
+            json.dumps(
+                {
+                    "records": [
+                        {
+                            "id": "netflix",
+                            "priceUsd": 17.99,
+                            "plan": "Standard",
+                            "billing": "month",
+                            "sourceUrl": "https://www.netflix.com",
+                            "priceCheckedAt": "2026-08-21",
+                            "reason": "homepage",
+                        }
+                    ]
+                }
+            )
+        )
+        (proposal / "pr-body.md").write_text("one run\n")
+        completed = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "open_verification_prs.sh"), str(proposal), AS_OF, "main"],
+            check=False,
+            text=True,
+            capture_output=True,
+            env={**os.environ, "VERIFICATION_PR_DRY_RUN": "1"},
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        output = completed.stdout
+        self.assertEqual(output.count("gh pr create"), 1)
+        self.assertIn(f"verify/prices-{AS_OF}", output)
+        self.assertIn(f"HEAD:verify/prices-{AS_OF}", output)
+        self.assertNotIn("HEAD:main", output)
+        self.assertNotIn("origin main", output)
+        self.assertIn("alpha.yaml", output)
+        self.assertIn("beta.yaml", output)
+        self.assertIn(f"verification/handoff/{AS_OF}.json", output)
+
+        empty = ROOT / "dist" / "empty-pr"
+        empty.mkdir(parents=True, exist_ok=True)
+        (empty / "handoff.json").write_text('{"records": []}\n')
+        skipped = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "open_verification_prs.sh"), str(empty), AS_OF, "main"],
+            check=False,
+            text=True,
+            capture_output=True,
+            env={**os.environ, "VERIFICATION_PR_DRY_RUN": "1"},
+        )
+        self.assertEqual(skipped.returncode, 0, skipped.stderr)
+        self.assertIn("nothing to propose", skipped.stdout)
+        self.assertNotIn("gh pr create", skipped.stdout)
 
     def test_weekly_workflow_fetches_and_opens_review_prs(self):
         workflow = (ROOT / ".github" / "workflows" / "verify-prices.yml").read_text()
