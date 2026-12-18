@@ -49,4 +49,4 @@ When adding or updating a service:
 | `logo` | Relative raster path: `logos/<file>.png` or `.webp` (file must exist; bytes must match the extension) |
 | `aliases` | Optional; legacy ids, merchant strings, misspellings |
 
-See [docs/PRD.md](docs/PRD.md) for product context and the public API contract.
+See [docs/PRD.md](docs/PRD.md) for product context and the public API contract, and [docs/PRODUCT-ROADMAP-PRD.md](docs/PRODUCT-ROADMAP-PRD.md) for the proposed product roadmap.
