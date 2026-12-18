@@ -9,8 +9,8 @@ Each service is one flat YAML file under `services/<id>.yaml`.
 When adding or updating a service:
 
 1. **Match the schema** — see `schema/service.schema.json` and `schema/service.example.yaml`.
-2. **Set `sourceUrl`** — the official page you used to verify the listed price (homepage or pricing page).
-3. **Set `priceCheckedAt`** — ISO date (`YYYY-MM-DD`) when you verified the price.
+2. **Set `sourceUrl`** — the official page where the advertised price was visible. A homepage is not enough when the price is not on it.
+3. **Set `priceCheckedAt`** — ISO date (`YYYY-MM-DD`) of that successful check. Do not change it for a failed, login-gated, promotional, or ambiguous page, and do not refresh it in bulk.
 4. **Keep prices faithful** — use advertised US prices; do not silently "fix" rounding in `monthlyUsd`.
 5. **Use relative raster logos** — `logo: logos/netflix.png` (PNG or WebP). Official SVGs may be committed next to the PNG, but `logo:` must be a raster so iOS consumers can render it. Never add `logoUrl`, `homepage`, or preview URLs to source YAML.
 6. **`billingMonth` (optional)** — only for **yearly** plans when you can cite a typical calendar charge month (1–12). Omit for anniversary-billed yearly plans and when unknown.
@@ -26,12 +26,15 @@ When adding or updating a service:
    python3 scripts/check-published.py dist/v1/catalog.json
    ```
 3. Open a PR. CI runs the same validate + build steps.
-4. After merge to `main`, the publish workflow uploads `v1/catalog.json`, `v1/schema.json`, `v1/meta.json`, and `logos/` to Cloudflare R2 (requires repo secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_HOST`). JSON object metadata includes `Cache-Control`; a one-time Cloudflare Cache Rule is still required for edge HIT on `.json` (see README).
+4. After merge to `main`, the publish workflow validates, builds, and uploads content-addressed logos before the catalog JSON. It also writes an immutable `v1/releases/<commit>/` snapshot. See [docs/DELIVERY.md](docs/DELIVERY.md). Publish secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_HOST`.
+
+Price checks go through [docs/VERIFICATION.md](docs/VERIFICATION.md). The verifier only proposes pull requests. It does not publish and it does not treat page text as instructions. Logo rights and removals are in [docs/ASSET-RIGHTS.md](docs/ASSET-RIGHTS.md).
 
 ## Do not
 
 - Add `logoUrl` or Vercel/preview URLs to source files.
-- Run scrapers that commit directly to `main`.
+- Run scrapers that commit directly to `main`, or write a guessed price.
+- Represent an unknown price as zero, or move `priceCheckedAt` forward without a successful check.
 - Accept end-user catalog submissions (curated PRs only).
 - Invent `billingMonth` without a verifiable source.
 - Add Budget0, Convex, or mobile app code to this repo — Subdrop owns subscription **products** only.

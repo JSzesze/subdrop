@@ -1,0 +1,91 @@
+name: Verify prices
+
+on:
+  schedule:
+    # Monday 15:00 UTC. Selects due records and writes a review artifact.
+    # It does not fetch pricing pages and does not push to main.
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+    inputs:
+      observations:
+        description: Repo path of a structured observations YAML file.
+        required: false
+        type: string
+      open_pr:
+        description: Open review pull requests for proposed catalog edits.
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Select due records and dry-run
+        env:
+          OBSERVATIONS: ${{ github.event.inputs.observations }}
+        run: |
+          AS_OF="$(date -u +%F)"
+          mkdir -p dist/verification
+          python3 scripts/verify_prices.py select --as-of "$AS_OF" -o dist/verification/due.json
+          if [[ -n "${OBSERVATIONS}" ]]; then
+            python3 scripts/verify_prices.py dry-run \
+              --as-of "$AS_OF" \
+              --observations "$OBSERVATIONS" \
+              --batch-by category \
+              -o dist/verification/dry-run
+          else
+            python3 scripts/verify_prices.py dry-run \
+              --as-of "$AS_OF" \
+              --batch-by priority \
+              -o dist/verification/dry-run
+          fi
+
+      - name: Upload review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: price-verification
+          path: dist/verification/
+          retention-days: 30
+
+  propose:
+    if: github.event_name == 'workflow_dispatch' && inputs.open_pr && inputs.observations != ''
+    needs: select
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Write proposals
+        env:
+          OBSERVATIONS: ${{ inputs.observations }}
+        run: |
+          python3 scripts/verify_prices.py propose \
+            --as-of "$(date -u +%F)" \
+            --observations "$OBSERVATIONS" \
+            --batch-by category \
+            --out dist/verification/proposal
+
+      - name: Open review pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/open_verification_prs.sh dist/verification/proposal "$(date -u +%F)" main

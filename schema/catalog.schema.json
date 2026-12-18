@@ -48,7 +48,7 @@
     },
     "generatedAt": {
       "type": "string",
-      "description": "UTC timestamp when this dump was built (YYYY-MM-DDTHH:MM:SSZ)."
+      "description": "UTC timestamp when this revision was built. This is not the per-price verification time; that is priceCheckedAt on each service."
     },
     "count": {
       "type": "integer",
@@ -121,7 +121,7 @@
         "priceUsd": {
           "type": "number",
           "minimum": 0,
-          "description": "Advertised USD price for the billing period. Always a JSON number (e.g. 17.99, 69.0), never a string."
+          "description": "Advertised USD price for the billing period. Always a JSON number (e.g. 17.99, 69.0), never a string. Zero would mean a real advertised price of zero. An unknown or unverified price is omitted, not stored as zero. v1 has no separate price-status field; that belongs to a later schema."
         },
         "billing": {
           "type": "string",
@@ -170,7 +170,7 @@
         "logoUrl": {
           "type": "string",
           "format": "uri",
-          "description": "Absolute CDN URL for the brand mark. Relative logo is source-only and omitted here."
+          "description": "Absolute CDN URL for the brand mark. The path is content-addressed (logos/<name>.<sha256 prefix>.png or .webp) so a replaced mark is a new URL. Relative logo is source-only and omitted here. Older unhashed /logos/<name>.png URLs stay available and are not overwritten."
         },
         "aliases": {
           "type": "array",
@@ -221,6 +221,23 @@
         "note": {
           "type": "string"
         }
+      }
+    },
+    "freshness": {
+      "title": "Subdrop freshness extension (GET /v1/freshness.json)",
+      "description": "Additive v1 extension. Not part of the catalog.json service object. generatedAt is the catalog build time. Stale counts are computed from priceCheckedAt and the documented cadence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "kind", "generatedAt", "asOf", "note", "summary", "stale"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "const": 1 },
+        "kind": { "type": "string", "const": "freshness" },
+        "generatedAt": { "type": "string" },
+        "asOf": { "type": "string" },
+        "commit": { "type": "string" },
+        "note": { "type": "string" },
+        "summary": { "type": "object" },
+        "stale": { "type": "array" }
       }
     }
   }

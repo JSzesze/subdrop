@@ -16,12 +16,33 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from assets import published_logo_url  # noqa: E402
+from cadence import freshness_document  # noqa: E402
 from yaml_lite import load  # noqa: E402
 
 DEFAULT_HOST = "https://subdrop.repruv.com"
 CATALOG_SCHEMA_SRC = ROOT / "schema" / "catalog.schema.json"
 MONEY_KEYS = ("priceUsd", "monthlyUsd")
 MONEY_INT_RE = re.compile(r'"(?:priceUsd|monthlyUsd)": -?\d+(?=[,\n])')
+
+
+def generated_at_for(commit: str | None) -> str:
+    """UTC commit timestamp, so rebuilding the same revision is byte-stable.
+
+    Falls back to the current time when git cannot resolve the revision.
+    """
+    revision = commit or "HEAD"
+    try:
+        iso = subprocess.check_output(
+            ["git", "show", "-s", "--format=%cI", revision],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        parsed = datetime.fromisoformat(iso)
+        return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def git_commit(explicit: str | None) -> str | None:
@@ -47,7 +68,7 @@ def as_money(value: Any) -> float:
     return float(value)
 
 
-def normalize_service(svc: dict[str, Any], host: str | None) -> dict[str, Any]:
+def normalize_service(svc: dict[str, Any], logo_url: str | None) -> dict[str, Any]:
     """Shape one service for the public dump (not source YAML)."""
     entry = dict(svc)
     entry["aliases"] = list(entry.get("aliases") or [])
@@ -55,15 +76,24 @@ def normalize_service(svc: dict[str, Any], host: str | None) -> dict[str, Any]:
         if key in entry:
             entry[key] = as_money(entry[key])
 
-    logo = entry.pop("logo", None)
-    if host and logo:
-        entry["logoUrl"] = f"{host.rstrip('/')}/{logo}"
+    entry.pop("logo", None)
+    if logo_url:
+        entry["logoUrl"] = logo_url
 
     plans = entry.get("plans")
     if not plans:
         entry.pop("plans", None)
 
     return entry
+
+
+def logo_url_for(host: str | None, logo: str | None) -> str | None:
+    if not host or not logo:
+        return None
+    path = ROOT / logo
+    if not path.is_file():
+        raise SystemExit(f"logo file missing: {logo}")
+    return published_logo_url(host, logo, path.read_bytes())
 
 
 def build_meta(
@@ -83,7 +113,12 @@ def build_meta(
         "schemaUrl": f"{base}/v1/schema.json",
         "note": (
             "Advertised US list prices (snapshot, not live billing). "
-            "Poll /v1/meta.json or send If-None-Match against /v1/catalog.json."
+            "generatedAt is when this revision was built; priceCheckedAt on each service "
+            "is the last successful verification. Failed checks do not change priceCheckedAt. "
+            "Counts by cadence are in /v1/freshness.json. "
+            "Poll /v1/meta.json or send If-None-Match against /v1/catalog.json. "
+            "Those two objects are uploaded separately and can briefly disagree; retry, "
+            "or read /v1/manifest.json and its immutable release URLs."
         ),
     }
     if commit:
@@ -91,18 +126,19 @@ def build_meta(
     return meta
 
 
-def build(host: str | None, commit: str | None = None) -> tuple[dict, dict]:
+def build(host: str | None, commit: str | None = None) -> tuple[dict, dict, dict]:
     catalog = load((ROOT / "catalog.yaml").read_text())
     categories = load((ROOT / "categories.yaml").read_text())
 
     services: list[dict] = []
     for path in sorted((ROOT / "services").glob("*.yaml")):
         svc = load(path.read_text())
-        services.append(normalize_service(svc, host))
+        services.append(normalize_service(svc, logo_url_for(host, svc.get("logo"))))
 
     services.sort(key=lambda s: (-int(s.get("rank", 0)), s.get("id", "")))
 
-    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    resolved_commit = git_commit(commit)
+    generated_at = generated_at_for(resolved_commit)
     schema_version = int(catalog.get("schemaVersion", 1))
     payload = {
         "schemaVersion": schema_version,
@@ -122,9 +158,15 @@ def build(host: str | None, commit: str | None = None) -> tuple[dict, dict]:
         generated_at=generated_at,
         count=len(services),
         host=host,
-        commit=git_commit(commit),
+        commit=resolved_commit,
     )
-    return payload, meta
+    freshness = freshness_document(
+        services,
+        generated_at,
+        generated_at[:10],
+        resolved_commit,
+    )
+    return payload, meta, freshness
 
 
 def dumps_catalog(payload: dict) -> str:
@@ -172,7 +214,7 @@ def main() -> int:
     args = parser.parse_args()
 
     host = args.host.strip() or None
-    payload, meta = build(host, args.commit)
+    payload, meta, freshness = build(host, args.commit)
     assert_published_shape(payload, host)
 
     out = Path(args.output)
@@ -185,9 +227,13 @@ def main() -> int:
     meta_out = out.parent / "meta.json"
     meta_out.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
 
+    freshness_out = out.parent / "freshness.json"
+    freshness_out.write_text(json.dumps(freshness, indent=2, ensure_ascii=False) + "\n")
+
     print(f"Wrote {out} ({payload['count']} services)")
     print(f"Wrote {schema_out}")
     print(f"Wrote {meta_out}")
+    print(f"Wrote {freshness_out} ({freshness['summary']['stale']} stale)")
     return 0
 
 

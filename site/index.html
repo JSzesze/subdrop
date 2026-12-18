@@ -18,6 +18,7 @@
           <a href="https://subdrop.repruv.com/v1/catalog.json">catalog.json</a>
           <a href="https://subdrop.repruv.com/v1/schema.json">schema.json</a>
           <a href="https://subdrop.repruv.com/v1/meta.json">meta.json</a>
+          <a href="https://subdrop.repruv.com/v1/freshness.json">freshness.json</a>
         </nav>
       </div>
       <h1>Subdrop</h1>
@@ -64,7 +65,13 @@
             <option value="priceUsd:asc">Listed $ ↑</option>
             <option value="priceUsd:desc">Listed $ ↓</option>
             <option value="category:asc">Category</option>
+            <option value="priceCheckedAt:asc">Verified oldest</option>
+            <option value="priceCheckedAt:desc">Verified newest</option>
           </select>
+        </label>
+        <label class="stale-toggle">
+          <input id="stale-only" type="checkbox" />
+          Stale prices only
         </label>
         <div class="view-toggle" role="group" aria-label="View">
           <button type="button" id="view-cards" aria-pressed="true">Cards</button>
@@ -73,6 +80,10 @@
       </section>
 
       <p id="status" class="status" aria-live="polite">Loading catalog…</p>
+      <section id="freshness" class="freshness" hidden>
+        <p id="freshness-summary"></p>
+        <p id="freshness-note" class="freshness-note"></p>
+      </section>
 
       <noscript>
         <p class="status error">
@@ -92,6 +103,7 @@
               <th scope="col" class="num"><button type="button" data-sort="priceUsd">Listed</button></th>
               <th scope="col"><button type="button" data-sort="billing">Billing</button></th>
               <th scope="col" class="num"><button type="button" data-sort="monthlyUsd">Monthly</button></th>
+              <th scope="col"><button type="button" data-sort="priceCheckedAt">Verified</button></th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
@@ -104,7 +116,11 @@
         Catalog data is
         <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>
         (public domain). Brand names, logos, and trademarks remain with their
-        owners and are shown only to identify the service.
+        owners and are shown only to identify the service. That is not an
+        endorsement. CC0 does not cover the logos. To ask for a mark to be
+        removed, open a
+        <a href="https://github.com/JSzesze/subdrop/issues/new?template=logo-removal.yml">logo removal</a>
+        request.
       </p>
       <p>
         Source of truth:
@@ -114,6 +130,7 @@
         · prices are advertised US list prices, not your bill.
       </p>
     </footer>
+    <script src="freshness.js"></script>
     <script src="browse.js"></script>
   </body>
 </html>
