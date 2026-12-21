@@ -6,8 +6,8 @@ priceUsd: 11.99
 billing: month
 monthlyUsd: 11.99
 url: "https://www.dropbox.com"
-sourceUrl: "https://www.dropbox.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.dropbox.com/plans"
+priceCheckedAt: 2026-12-21
 domain: dropbox.com
 blurb: 2 TB of file sync. Still the cross-platform folder people remember.
 rank: 81

@@ -6,8 +6,8 @@ priceUsd: 299
 billing: year
 monthlyUsd: 24.92
 url: "https://www.jetbrains.com"
-sourceUrl: "https://www.jetbrains.com/store/"
-priceCheckedAt: 2026-09-09
+sourceUrl: "https://www.jetbrains.com/store/?section=personal&billing=yearly"
+priceCheckedAt: 2026-12-21
 domain: jetbrains.com
 blurb: All JetBrains IDEs in one personal subscription — Year 1 US individual rate.
 rank: 100

@@ -2,12 +2,12 @@ id: regal-unlimited
 name: Regal Unlimited
 category: shopping
 plan: Unlimited
-priceUsd: 18.99
+priceUsd: 25.99
 billing: month
-monthlyUsd: 18.99
+monthlyUsd: 25.99
 url: "https://www.regmovies.com/unlimited"
 sourceUrl: "https://www.regmovies.com/unlimited/rules"
-priceCheckedAt: 2026-09-15
+priceCheckedAt: 2026-12-21
 domain: regmovies.com
 blurb: Unlimited 2D movies at participating Regal theatres plus snack discounts. Base Unlimited is the advertised US starting plan.
 rank: 220

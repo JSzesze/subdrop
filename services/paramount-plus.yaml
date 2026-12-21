@@ -2,12 +2,12 @@ id: paramount-plus
 name: Paramount+
 category: streaming
 plan: Essential
-priceUsd: 7.99
+priceUsd: 8.99
 billing: month
-monthlyUsd: 7.99
+monthlyUsd: 8.99
 url: "https://www.paramountplus.com"
 sourceUrl: "https://www.paramountplus.com"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-21
 domain: paramountplus.com
 blurb: CBS, Paramount films, and sports add-ons. Essential still carries ads.
 rank: 84

@@ -2,12 +2,12 @@ id: peacock
 name: Peacock
 category: streaming
 plan: Premium
-priceUsd: 7.99
+priceUsd: 12.99
 billing: month
-monthlyUsd: 7.99
+monthlyUsd: 12.99
 url: "https://www.peacocktv.com"
 sourceUrl: "https://www.peacocktv.com"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-21
 domain: peacocktv.com
 blurb: NBCUniversal’s streaming home — live sports, Bravo, and originals.
 rank: 83

@@ -2,12 +2,12 @@ id: canva
 name: Canva
 category: productivity
 plan: Pro
-priceUsd: 14.99
+priceUsd: 18
 billing: month
-monthlyUsd: 14.99
+monthlyUsd: 18
 url: "https://www.canva.com"
-sourceUrl: "https://www.canva.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.canva.com/pricing/"
+priceCheckedAt: 2026-12-21
 domain: canva.com
 blurb: Templates, Brand Kit, and background remover for non-designers.
 rank: 78

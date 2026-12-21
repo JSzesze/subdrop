@@ -2,12 +2,12 @@ id: apple-music
 name: Apple Music
 category: music
 plan: Individual
-priceUsd: 10.99
+priceUsd: 11.99
 billing: month
-monthlyUsd: 10.99
+monthlyUsd: 11.99
 url: "https://www.apple.com/apple-music"
 sourceUrl: "https://www.apple.com/apple-music"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-21
 domain: music.apple.com
 blurb: Lossless and spatial audio, tightly tied to the Apple ecosystem.
 rank: 92
