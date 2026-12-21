@@ -2,12 +2,12 @@ id: apple-tv
 name: Apple TV+
 category: streaming
 plan: Monthly
-priceUsd: 12.99
+priceUsd: 14.99
 billing: month
-monthlyUsd: 12.99
+monthlyUsd: 14.99
 url: "https://www.apple.com/apple-tv-plus"
 sourceUrl: "https://www.apple.com/apple-tv-plus"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-21
 domain: tv.apple.com
 blurb: A small, expensive-looking originals slate. Often bundled with Apple One.
 rank: 87

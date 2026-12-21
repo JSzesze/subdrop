@@ -2,12 +2,12 @@ id: max
 name: HBO Max
 category: streaming
 plan: Standard
-priceUsd: 16.99
+priceUsd: 18.49
 billing: month
-monthlyUsd: 16.99
+monthlyUsd: 18.49
 url: "https://www.max.com"
 sourceUrl: "https://www.max.com"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-21
 domain: max.com
 blurb: HBO originals, Warner films, and a growing reality catalog.
 rank: 93

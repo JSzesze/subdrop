@@ -2,12 +2,12 @@ id: hulu
 name: Hulu
 category: streaming
 plan: With Ads
-priceUsd: 9.99
+priceUsd: 12.49
 billing: month
-monthlyUsd: 9.99
+monthlyUsd: 12.49
 url: "https://www.hulu.com"
-sourceUrl: "https://www.hulu.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.disneyplus.com/welcome/"
+priceCheckedAt: 2026-12-21
 domain: hulu.com
 blurb: Current TV and a deep on-demand library. The ad tier is the common plan.
 rank: 94

@@ -2,12 +2,12 @@ id: crunchyroll
 name: Crunchyroll
 category: streaming
 plan: Fan
-priceUsd: 11.99
+priceUsd: 9.99
 billing: month
-monthlyUsd: 11.99
+monthlyUsd: 9.99
 url: "https://www.crunchyroll.com"
-sourceUrl: "https://www.crunchyroll.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.crunchyroll.com/premium"
+priceCheckedAt: 2026-12-21
 domain: crunchyroll.com
 blurb: The mainstream anime subscription. Fan drops most ads.
 rank: 70

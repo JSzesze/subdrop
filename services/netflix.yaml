@@ -2,12 +2,12 @@ id: netflix
 name: Netflix
 category: streaming
 plan: Standard
-priceUsd: 17.99
+priceUsd: 19.99
 billing: month
-monthlyUsd: 17.99
+monthlyUsd: 19.99
 url: "https://www.netflix.com"
-sourceUrl: "https://www.netflix.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.netflix.com/signup/planform"
+priceCheckedAt: 2026-12-21
 domain: netflix.com
 blurb: The default streaming catalog. Standard is Full HD on two screens at once.
 rank: 100
