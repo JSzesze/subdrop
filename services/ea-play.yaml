@@ -2,12 +2,12 @@ id: ea-play
 name: EA Play
 category: gaming
 plan: Pro
-priceUsd: 19.99
+priceUsd: 16.99
 billing: month
-monthlyUsd: 19.99
+monthlyUsd: 16.99
 url: "https://www.ea.com/ea-play"
 sourceUrl: "https://www.ea.com/ea-play"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-22
 domain: ea.com
 blurb: EA’s game catalog and early trials. A cheaper Basic tier exists at $5.99.
 rank: 38

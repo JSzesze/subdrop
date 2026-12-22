@@ -6,8 +6,8 @@ priceUsd: 11.99
 billing: month
 monthlyUsd: 11.99
 url: "https://music.youtube.com"
-sourceUrl: "https://music.youtube.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.youtube.com/musicpremium"
+priceCheckedAt: 2026-12-22
 domain: music.youtube.com
 blurb: Standalone music plan if you don’t want full YouTube Premium.
 rank: 59

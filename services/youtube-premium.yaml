@@ -2,12 +2,12 @@ id: youtube-premium
 name: YouTube Premium
 category: streaming
 plan: Individual
-priceUsd: 13.99
+priceUsd: 15.99
 billing: month
-monthlyUsd: 13.99
+monthlyUsd: 15.99
 url: "https://www.youtube.com/premium"
 sourceUrl: "https://www.youtube.com/premium"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-22
 domain: youtube.com
 blurb: Ad-free YouTube, background play, and YouTube Music included.
 rank: 96

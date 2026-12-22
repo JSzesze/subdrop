@@ -6,8 +6,8 @@ priceUsd: 16
 billing: month
 monthlyUsd: 16
 url: "https://www.figma.com"
-sourceUrl: "https://www.figma.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.figma.com/pricing/"
+priceCheckedAt: 2026-12-22
 domain: figma.com
 blurb: The collaborative design tool. Professional is per editor, billed monthly.
 rank: 63

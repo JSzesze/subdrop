@@ -2,12 +2,12 @@ id: youtube-tv
 name: YouTube TV
 category: streaming
 plan: Base
-priceUsd: 82.99
+priceUsd: 89.99
 billing: month
-monthlyUsd: 82.99
+monthlyUsd: 89.99
 url: "https://tv.youtube.com"
-sourceUrl: "https://tv.youtube.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://tv.youtube.com/welcome/"
+priceCheckedAt: 2026-12-22
 domain: tv.youtube.com
 blurb: A live-TV bundle with unlimited DVR. The price tracks cable, not Netflix.
 rank: 44

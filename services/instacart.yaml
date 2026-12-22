@@ -6,8 +6,8 @@ priceUsd: 99
 billing: year
 monthlyUsd: 8.25
 url: "https://www.instacart.com"
-sourceUrl: "https://www.instacart.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.instacart.com/instacart-plus"
+priceCheckedAt: 2026-12-22
 domain: instacart.com
 blurb: Free delivery on qualifying grocery orders from local stores.
 rank: 48
