@@ -2,12 +2,12 @@ id: apple-one
 name: Apple One
 category: streaming
 plan: Individual
-priceUsd: 19.95
+priceUsd: 21.95
 billing: month
-monthlyUsd: 19.95
+monthlyUsd: 21.95
 url: "https://www.apple.com/apple-one/"
 sourceUrl: "https://www.apple.com/apple-one/"
-priceCheckedAt: 2026-08-21
+priceCheckedAt: 2026-12-22
 domain: apple.com
 blurb: Bundle of Apple Music, TV+, Arcade, and 50GB iCloud+ at a lower combined price.
 rank: 9

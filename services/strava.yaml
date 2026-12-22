@@ -6,8 +6,8 @@ priceUsd: 79.99
 billing: year
 monthlyUsd: 6.67
 url: "https://www.strava.com"
-sourceUrl: "https://www.strava.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.strava.com/subscribe"
+priceCheckedAt: 2026-12-22
 domain: strava.com
 blurb: The social layer for running and cycling. Premium unlocks deeper training.
 rank: 56
