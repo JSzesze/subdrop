@@ -2,12 +2,12 @@ id: todoist
 name: Todoist
 category: productivity
 plan: Pro
-priceUsd: 4
+priceUsd: 7
 billing: month
-monthlyUsd: 4
+monthlyUsd: 7
 url: "https://todoist.com"
-sourceUrl: "https://todoist.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.todoist.com/pricing"
+priceCheckedAt: 2026-12-23
 domain: todoist.com
 blurb: A fast to-do list with filters and reminders. Pro is billed ~$48 a year.
 rank: 34

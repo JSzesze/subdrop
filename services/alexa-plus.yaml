@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 19.99
 url: "https://www.amazon.com/alexaplus"
 sourceUrl: "https://www.amazon.com/alexaplus"
-priceCheckedAt: 2026-10-21
+priceCheckedAt: 2026-12-23
 domain: amazon.com
 blurb: Amazon's generative-AI Alexa assistant. Free with Prime; the Standard plan for non-Prime households is $19.99/mo after a 30-day free trial.
 color: "#5FCAF4"
