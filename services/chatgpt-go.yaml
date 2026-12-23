@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 8
 url: "https://chatgpt.com"
 sourceUrl: "https://openai.com/index/introducing-chatgpt-go/"
-priceCheckedAt: 2026-11-20
+priceCheckedAt: 2026-12-23
 domain: chatgpt.com
 blurb: OpenAI's low-cost ChatGPT tier between Free and Plus. $8/month in the US.
 color: "#000000"

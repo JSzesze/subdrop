@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 5
 url: "https://buffer.com"
 sourceUrl: "https://buffer.com/pricing"
-priceCheckedAt: 2026-09-18
+priceCheckedAt: 2026-12-23
 domain: buffer.com
 blurb: Social media scheduling and analytics. Essentials is $5/mo per channel on annual billing.
 color: "#168EEA"

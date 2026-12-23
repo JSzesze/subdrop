@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 25
 url: "https://bolt.new"
 sourceUrl: "https://bolt.new/pricing"
-priceCheckedAt: 2026-09-30
+priceCheckedAt: 2026-12-23
 domain: bolt.new
 blurb: AI full-stack app and website builder by StackBlitz. Pro is $25/mo billed monthly.
 color: "#16181D"

@@ -2,13 +2,13 @@ id: appflowy
 name: AppFlowy
 category: productivity
 plan: Pro
-priceUsd: 120
+priceUsd: 144
 billing: year
-monthlyUsd: 10
+monthlyUsd: 12
 url: "https://appflowy.com"
 sourceUrl: "https://appflowy.com/pricing"
-priceCheckedAt: 2026-09-25
+priceCheckedAt: 2026-12-23
 domain: appflowy.com
-blurb: Open-source AI workspace. Pro is $10/user/mo billed annually ($120/yr).
+blurb: Open-source AI workspace. Pro is $12/user/mo billed annually ($144/yr).
 color: "#8427E0"
 logo: logos/appflowy.png

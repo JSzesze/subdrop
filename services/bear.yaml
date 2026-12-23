@@ -2,12 +2,12 @@ id: bear
 name: Bear
 category: productivity
 plan: Pro (annual)
-priceUsd: 29.99
+priceUsd: 39.99
 billing: year
-monthlyUsd: 2.50
+monthlyUsd: 3.33
 url: "https://bear.app"
 sourceUrl: "https://bear.app"
-priceCheckedAt: 2026-08-31
+priceCheckedAt: 2026-12-23
 domain: bear.app
 blurb: Markdown notes for Apple devices. Bear Pro unlocks iCloud sync, encryption, extra themes, and advanced export.
 color: "#DD4C4F"

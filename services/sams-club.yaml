@@ -2,12 +2,12 @@ id: sams-club
 name: "Sam's Club"
 category: shopping
 plan: Club
-priceUsd: 50
+priceUsd: 60
 billing: year
-monthlyUsd: 4.17
+monthlyUsd: 5
 url: "https://www.samsclub.com"
-sourceUrl: "https://www.samsclub.com"
-priceCheckedAt: 2026-08-21
+sourceUrl: "https://www.samsclub.com/join"
+priceCheckedAt: 2026-12-23
 domain: samsclub.com
 blurb: Walmart’s warehouse club. Club is the door-fee; Plus adds cash back.
 rank: 35

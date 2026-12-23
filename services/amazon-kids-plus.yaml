@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 7.99
 url: "https://www.amazon.com/amazonkids"
 sourceUrl: "https://www.aboutamazon.com/news/devices/what-is-amazon-kids-plus-subscription"
-priceCheckedAt: 2026-09-04
+priceCheckedAt: 2026-12-23
 domain: amazon.com
 blurb: Ad-free kids books, games, videos, and apps. Monthly Prime rate is the advertised US starting price; non-Prime is $8.99/mo.
 color: "#FF9900"
