@@ -6,8 +6,8 @@ priceUsd: 9.99
 billing: month
 monthlyUsd: 9.99
 url: "https://www.lyft.com/pink"
-sourceUrl: "https://help.lyft.com/hc/en-us/articles/360037342653"
-priceCheckedAt: 2026-09-18
+sourceUrl: "https://www.lyft.com/lyft-go"
+priceCheckedAt: 2026-12-24
 domain: lyft.com
 blurb: Lyft rideshare membership with member pricing and Priority Pickup. Monthly is the starting paid plan.
 color: "#FF00BF"
