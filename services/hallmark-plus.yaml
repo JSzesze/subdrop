@@ -2,12 +2,12 @@ id: hallmark-plus
 name: Hallmark+
 category: streaming
 plan: Monthly
-priceUsd: 7.99
+priceUsd: 8.99
 billing: month
-monthlyUsd: 7.99
+monthlyUsd: 8.99
 url: "https://www.hallmarkplus.com"
 sourceUrl: "https://www.hallmark.com/hallmark-plus/"
-priceCheckedAt: 2026-09-09
+priceCheckedAt: 2026-12-24
 domain: hallmarkplus.com
 blurb: Hallmark streaming plus retail rewards. Monthly is the advertised US starting plan; annual is $79.99/yr.
 color: "#614099"

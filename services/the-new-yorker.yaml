@@ -2,12 +2,12 @@ id: the-new-yorker
 name: The New Yorker
 category: news
 plan: Annual Digital
-priceUsd: 130
+priceUsd: 150
 billing: year
-monthlyUsd: 10.83
+monthlyUsd: 12.50
 url: "https://www.newyorker.com"
 sourceUrl: "https://www.newyorker.com/subscribe"
-priceCheckedAt: 2026-09-19
+priceCheckedAt: 2026-12-24
 domain: newyorker.com
 blurb: Weekly magazine of reporting, fiction, criticism, and cartoons. Annual Digital is the standard all-access plan.
 color: "#EA3226"
