@@ -2,13 +2,13 @@ id: copilot-money
 name: Copilot Money
 category: finance
 plan: Yearly
-priceUsd: 95
+priceUsd: 119
 billing: year
-monthlyUsd: 7.92
+monthlyUsd: 9.92
 url: "https://copilot.money"
-sourceUrl: "https://copilot.money/pricing"
-priceCheckedAt: 2026-09-23
+sourceUrl: "https://www.copilot.money/#pricing"
+priceCheckedAt: 2026-12-25
 domain: copilot.money
-blurb: Personal finance tracker. Yearly is the advertised paid plan at $95/yr ($7.92/mo).
+blurb: Personal finance tracker. Yearly is the advertised paid plan at $119/yr ($9.92/mo).
 color: "#2B6CFF"
 logo: logos/copilot-money.png
