@@ -11,9 +11,11 @@ const BILLING_LONG = { month: "monthly", year: "yearly", week: "weekly" };
 
 const state = {
   catalog: null,
+  freshness: null,
   query: "",
   category: "",
   billing: "",
+  staleOnly: false,
   view: "cards",
   sortKey: "name",
   sortDir: "asc",
@@ -27,6 +29,10 @@ const els = {
   viewCards: document.getElementById("view-cards"),
   viewTable: document.getElementById("view-table"),
   status: document.getElementById("status"),
+  freshness: document.getElementById("freshness"),
+  freshnessSummary: document.getElementById("freshness-summary"),
+  freshnessNote: document.getElementById("freshness-note"),
+  staleOnly: document.getElementById("stale-only"),
   cards: document.getElementById("cards"),
   tableWrap: document.getElementById("table-wrap"),
   tableBody: document.getElementById("table-body"),
@@ -55,6 +61,7 @@ function readParams() {
   state.query = p.get("q") || "";
   state.category = p.get("category") || "";
   state.billing = p.get("billing") || "";
+  state.staleOnly = p.get("stale") === "1";
   state.view = p.get("view") === "table" ? "table" : "cards";
   const sort = p.get("sort") || "name:asc";
   const [key, dir] = sort.split(":");
@@ -67,6 +74,7 @@ function writeParams() {
   if (state.query) p.set("q", state.query);
   if (state.category) p.set("category", state.category);
   if (state.billing) p.set("billing", state.billing);
+  if (state.staleOnly) p.set("stale", "1");
   if (state.view !== "cards") p.set("view", state.view);
   const sort = `${state.sortKey}:${state.sortDir}`;
   if (sort !== "name:asc") p.set("sort", sort);
@@ -79,6 +87,7 @@ function applyControls() {
   els.q.value = state.query;
   els.category.value = state.category;
   els.billing.value = state.billing;
+  els.staleOnly.checked = state.staleOnly;
   els.sort.value = `${state.sortKey}:${state.sortDir}`;
   els.viewCards.setAttribute("aria-pressed", String(state.view === "cards"));
   els.viewTable.setAttribute("aria-pressed", String(state.view === "table"));
@@ -104,6 +113,9 @@ function filtered() {
   let rows = state.catalog.services.slice();
   if (state.category) rows = rows.filter((s) => s.category === state.category);
   if (state.billing) rows = rows.filter((s) => s.billing === state.billing);
+  if (state.staleOnly && state.freshness) {
+    rows = rows.filter((s) => state.freshness.byId[s.id]?.stale);
+  }
   if (q) rows = rows.filter((s) => haystack(s).includes(q));
   const dir = state.sortDir === "desc" ? -1 : 1;
   const key = state.sortKey;
@@ -116,6 +128,20 @@ function filtered() {
     return text(av).localeCompare(text(bv), "en") * dir;
   });
   return rows;
+}
+
+function verifiedLine(svc) {
+  const line = document.createElement("p");
+  const row = state.freshness?.byId[svc.id];
+  const checked = svc.priceCheckedAt || "unknown";
+  if (row?.stale) {
+    line.className = "verified badge-stale";
+    line.textContent = `Stale · verified ${checked}`;
+  } else {
+    line.className = "verified";
+    line.textContent = `Verified ${checked}`;
+  }
+  return line;
 }
 
 function logoNode(svc, compact) {
@@ -166,13 +192,14 @@ function renderCards(rows) {
   for (const svc of rows) {
     const card = document.createElement("article");
     card.className = "card";
+    if (state.freshness?.byId[svc.id]?.stale) card.classList.add("stale");
     card.append(logoNode(svc, false), (() => {
       const mid = document.createElement("div");
       mid.append(serviceTitle(svc));
       const plan = document.createElement("p");
       plan.className = "plan";
       plan.textContent = svc.plan;
-      mid.append(plan);
+      mid.append(plan, verifiedLine(svc));
       return mid;
     })());
     const prices = document.createElement("div");
@@ -208,7 +235,7 @@ function renderTable(rows) {
   if (!rows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.className = "empty";
     td.textContent = "No services match those filters.";
     tr.append(td);
@@ -246,7 +273,9 @@ function renderTable(rows) {
     const monthly = document.createElement("td");
     monthly.className = "num";
     monthly.textContent = money(svc.monthlyUsd);
-    tr.append(nameTd, cat, plan, listed, billing, monthly);
+    const verified = document.createElement("td");
+    verified.append(verifiedLine(svc));
+    tr.append(nameTd, cat, plan, listed, billing, monthly, verified);
     body.append(tr);
   }
 }
@@ -259,7 +288,15 @@ function render() {
   const generated = state.catalog.generatedAt
     ? state.catalog.generatedAt.slice(0, 10)
     : "unknown date";
-  els.status.textContent = `Showing ${rows.length} of ${state.catalog.count} services · updated ${generated} · schema v${state.catalog.schemaVersion}`;
+  const staleCount = state.freshness ? state.freshness.summary.stale : 0;
+  els.status.textContent = `Showing ${rows.length} of ${state.catalog.count} services · catalog built ${generated} · ${staleCount} past their verification cadence · schema v${state.catalog.schemaVersion}`;
+  if (state.freshness) {
+    const summary = state.freshness.summary;
+    els.freshness.hidden = false;
+    const within = summary.fresh === 1 ? "is" : "are";
+    els.freshnessSummary.textContent = `${summary.fresh} of ${summary.total} prices ${within} within cadence (${summary.byCadence.weekly.stale} stale in the weekly group, ${summary.byCadence.monthly.stale} monthly, ${summary.byCadence.quarterly.stale} quarterly).`;
+    els.freshnessNote.textContent = `Catalog built ${state.catalog.generatedAt} is when this file was generated, not when each price was checked. The date on a service is its last successful verification. Failed checks do not move that date. Cadence on ${summary.asOf}: first ${summary.thresholds.weeklyPositions} by rank within ${summary.thresholds.weeklyDays} days, next ${summary.thresholds.monthlyPositions} within ${summary.thresholds.monthlyDays} days, the rest within ${summary.thresholds.quarterlyDays} days.`;
+  }
   const cards = state.view === "cards";
   els.cards.hidden = !cards;
   els.tableWrap.hidden = cards;
@@ -296,6 +333,10 @@ function bind() {
     state.billing = els.billing.value;
     render();
   });
+  els.staleOnly.addEventListener("change", () => {
+    state.staleOnly = els.staleOnly.checked;
+    render();
+  });
   els.sort.addEventListener("change", () => {
     const [key, dir] = els.sort.value.split(":");
     state.sortKey = key;
@@ -324,18 +365,38 @@ function bind() {
   });
 }
 
+function catalogUrl() {
+  const override = new URLSearchParams(location.search).get("catalog");
+  const host = location.hostname;
+  const local = host === "localhost" || host === "127.0.0.1";
+  if (override && local && !/^https?:/i.test(override) && !override.includes("..")) {
+    return new URL(override, location.href).href;
+  }
+  return CATALOG_URL;
+}
+
+function utcToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 async function main() {
   readParams();
   applyControls();
   bind();
   try {
-    const res = await fetch(CATALOG_URL, { headers: { Accept: "application/json" } });
+    const res = await fetch(catalogUrl(), { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.services)) {
       throw new Error("Unexpected catalog shape");
     }
     state.catalog = data;
+    if (window.SubdropFreshness) {
+      const summary = window.SubdropFreshness.summarize(data.services, utcToday());
+      const byId = {};
+      for (const row of summary.rows) byId[row.id] = row;
+      state.freshness = { summary, byId };
+    }
     fillCategories();
     if (state.category && ![...els.category.options].some((o) => o.value === state.category)) {
       state.category = "";

@@ -20,8 +20,10 @@ jobs:
       - name: Validate catalog source
         run: python3 scripts/validate.py
 
-      - name: Build published catalog, schema, and meta
-        run: python3 scripts/build-catalog.py -o dist/v1/catalog.json
+      - name: Build published catalog, schema, meta, and freshness
+        run: |
+          COMMIT="$(git rev-parse HEAD)"
+          python3 scripts/build-catalog.py -o dist/v1/catalog.json --commit "$COMMIT"
 
       - name: Check published JSON shape
         run: python3 scripts/check-published.py dist/v1/catalog.json
@@ -31,11 +33,22 @@ jobs:
           test -f site/index.html
           test -f site/browse.css
           test -f site/browse.js
+          test -f site/freshness.js
           grep -q 'https://subdrop.repruv.com/v1/catalog.json' site/browse.js
-          if grep -E 'raw\.githubusercontent\.com|github\.com/.*/raw/' site/browse.js site/index.html; then
+          grep -q 'priceCheckedAt' site/freshness.js
+          if grep -E 'raw\.githubusercontent\.com|github\.com/.*/raw/' site/browse.js site/freshness.js site/index.html; then
             echo "Browse UI must not scrape git at runtime"
             exit 1
           fi
+
+      - name: Quality tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Stage and smoke-check a release
+        run: |
+          COMMIT="$(git rev-parse HEAD)"
+          python3 scripts/prepare_release.py --dist dist --commit "$COMMIT"
+          python3 scripts/smoke_release.py dist/release
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

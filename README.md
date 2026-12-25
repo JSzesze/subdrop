@@ -42,9 +42,14 @@ Stable CDN host: `https://subdrop.repruv.com`
 |-----|---------|
 | [`/v1/catalog.json`](https://subdrop.repruv.com/v1/catalog.json) | Full catalog dump (wrapper + services) |
 | [`/v1/schema.json`](https://subdrop.repruv.com/v1/schema.json) | JSON Schema for the published catalog wrapper and service object |
-| [`/v1/meta.json`](https://subdrop.repruv.com/v1/meta.json) | Freshness: `generatedAt`, `count`, `schemaVersion`, git `commit` |
+| [`/v1/meta.json`](https://subdrop.repruv.com/v1/meta.json) | Build record: `generatedAt`, `count`, `schemaVersion`, git `commit` |
+| [`/v1/freshness.json`](https://subdrop.repruv.com/v1/freshness.json) | Cadence summary and stale service ids. `generatedAt` is the build time; each service's `priceCheckedAt` is the last successful price check |
+| [`/v1/manifest.json`](https://subdrop.repruv.com/v1/manifest.json) | Release manifest: commit, file hashes, and immutable release URLs |
+| [`/v1/current.json`](https://subdrop.repruv.com/v1/current.json) | Which release the mutable keys were updated to |
 
-`schemaVersion` is **1**. Additive endpoints (`schema.json`, `meta.json`) do not bump it. Published services keep both `url` (homepage) and `sourceUrl` (price-check page); they often differ.
+`schemaVersion` is **1**. Additive endpoints (`schema.json`, `meta.json`, `freshness.json`, `manifest.json`) do not bump it. Published services keep both `url` (homepage) and `sourceUrl` (price-check page); they often differ. `generatedAt` is when that revision was built. It is not `priceCheckedAt`.
+
+`/v1/catalog.json` and `/v1/meta.json` are uploaded as separate objects and can briefly disagree. Retry, or follow `/v1/manifest.json` to the immutable `/v1/releases/<commit>/` objects. Details and rollback are in [docs/DELIVERY.md](docs/DELIVERY.md).
 
 ### CORS
 
@@ -54,14 +59,17 @@ Stable CDN host: `https://subdrop.repruv.com`
 
 | Asset | `Cache-Control` (object metadata) | Edge cache |
 |-------|-----------------------------------|------------|
-| `/v1/catalog.json`, `/v1/meta.json` | `public, max-age=300, stale-while-revalidate=86400` | Needs Cache Rule (below) |
+| `/v1/catalog.json`, `/v1/meta.json`, `/v1/freshness.json`, `/v1/manifest.json`, `/v1/current.json` | `public, max-age=300, stale-while-revalidate=86400` | Needs Cache Rule (below) |
 | `/v1/schema.json` | `public, max-age=86400, stale-while-revalidate=604800` | Needs Cache Rule (below) |
-| `/index.html`, `/browse.css`, `/browse.js` | `public, max-age=300, stale-while-revalidate=86400` | Cached by default (html/css/js) |
-| `/logos/*` | `public, max-age=31536000, immutable` | Cached by default (svg/png/webp) |
+| `/v1/releases/<commit>/*` | `public, max-age=31536000, immutable` | Needs Cache Rule for `.json` |
+| `/index.html`, `/browse.css`, `/browse.js`, `/freshness.js` | `public, max-age=300, stale-while-revalidate=86400` | HTML, CSS, and JS are in the default cacheable extensions |
+| Hashed `/logos/<name>.<hash>.png` | `public, max-age=31536000, immutable` | Cached by default (png/webp) |
 
-R2 already returns `ETag` and `Last-Modified`. Clients should send `If-None-Match` and handle **304**. Origin conditional GET works today even while the JSON path is `cf-cache-status: DYNAMIC`.
+R2 already returns `ETag` and `Last-Modified`. Clients should send `If-None-Match` and handle **304**.
 
-Cloudflare **does not cache JSON by default** ([R2 + Cache](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/)). Logos HIT because those extensions are in the default list. Catalog JSON stays `DYNAMIC` until a Cache Rule makes `/v1/*.json` eligible — `Cache-Control` on the object is not enough.
+Cloudflare **does not cache JSON by default** ([R2 + Cache](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/)). `Cache-Control` on the object is not enough. On 2026-12-18 a warm `GET /v1/catalog.json` was `cf-cache-status: HIT` while `HEAD` was `DYNAMIC`, and the cached GET advertised `max-age=14400` rather than the 300 seconds this repo sets. That behavior is a dashboard setting. It was not changed from this repository. `GET /` was still **404**. See [docs/DELIVERY.md](docs/DELIVERY.md).
+
+Unhashed `/logos/<name>.png` keys already in the bucket are not overwritten. A replaced mark is published at a new hashed URL, and the catalog's `logoUrl` points there.
 
 #### Cloudflare dashboard step (required once)
 
@@ -87,7 +95,7 @@ After that, warm catalog fetches should be edge HITs (~TTL 5 minutes, then reval
 Build-time only — source files under `services/` are unchanged.
 
 - `priceUsd` and `monthlyUsd` are always JSON **numbers with a decimal** (`17.99`, `69.0`), never ints.
-- Absolute `logoUrl` is included; relative `logo` is omitted (YAML still has `logo:`).
+- Absolute `logoUrl` is included and is content-addressed (`/logos/<name>.<hash>.png`); relative `logo` is omitted (YAML still has `logo:`). Older unhashed logo URLs are left in the bucket and are not overwritten.
 - `url` and `sourceUrl` are both published (`url` is not dropped; ~half the rows differ).
 - Empty `plans` is omitted. Use singular `plan`.
 - `aliases` is always an array (possibly empty).
