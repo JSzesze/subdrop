@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 10
 url: "https://github.com/features/copilot"
 sourceUrl: "https://github.com/features/copilot/plans"
-priceCheckedAt: 2026-12-21
+priceCheckedAt: 2026-12-28
 domain: github.com
 blurb: Inline code completion and chat in the editor, billed through GitHub.
 rank: 80

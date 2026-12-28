@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 19.99
 url: "https://www.netflix.com"
 sourceUrl: "https://www.netflix.com/signup/planform"
-priceCheckedAt: 2026-12-21
+priceCheckedAt: 2026-12-28
 domain: netflix.com
 blurb: The default streaming catalog. Standard is Full HD on two screens at once.
 rank: 100
