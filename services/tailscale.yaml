@@ -7,7 +7,7 @@ billing: month
 monthlyUsd: 8
 url: "https://tailscale.com"
 sourceUrl: "https://tailscale.com/pricing"
-priceCheckedAt: 2026-09-28
+priceCheckedAt: 2026-12-29
 domain: tailscale.com
 blurb: Zero-config WireGuard mesh VPN. Standard is $8/user/mo for teams.
 color: "#242424"
