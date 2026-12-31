@@ -37,7 +37,8 @@
     },
     "priceUsd": {
       "type": "number",
-      "minimum": 0
+      "minimum": 0,
+      "description": "Advertised USD price for one billing period. Do not use zero as a stand-in for an unknown price."
     },
     "billing": {
       "type": "string",

@@ -1,0 +1,24 @@
+name: Delivery smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 15 * * 1"
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check origin JSON, CORS, and conditional GET
+        run: python3 scripts/smoke_http.py --base https://subdrop.repruv.com
+
+      - name: Report cache HIT and root rewrite
+        continue-on-error: true
+        run: python3 scripts/smoke_http.py --base https://subdrop.repruv.com --require-hit --require-root

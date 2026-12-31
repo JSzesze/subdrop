@@ -169,6 +169,49 @@ button:focus-visible {
   color: var(--accent);
 }
 
+.stale-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  font-size: 0.85rem;
+}
+
+.freshness {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--card);
+  border: 1px solid var(--rule);
+}
+
+.freshness p {
+  margin: 0;
+}
+
+.freshness-note {
+  margin-top: 0.35rem !important;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.verified {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.card.stale {
+  border-color: var(--accent);
+}
+
+.badge-stale {
+  color: var(--accent);
+  font-weight: 650;
+}
+
 .cards:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
